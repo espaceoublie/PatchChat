@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PatchChat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f6fb">
+<style>
+:root{--bg:#f4f6fb;--pn:#fff;--ink:#1d2536;--mu:#7080a0;--ln:#e4e9f3;--ac:#5468e8;--acf:#fff;--ad:#eef0fe;--rm:#fff0f0;--rmi:#b4283a;--ok:#ebf9f1;--oki:#17744a;--er:#c0283a;--sh:0 1px 2px rgba(40,55,100,.05),0 4px 14px rgba(40,55,100,.06)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 "Inter","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;padding:0 12px 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ac);background:var(--ad)}button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--ac);color:var(--acf);border-color:var(--ac);font-weight:600}button.p:hover{filter:brightness(1.07)}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+input,select,textarea{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:6px 10px}
+header{display:flex;gap:8px;align-items:center;padding:12px 4px 0;padding-top:max(12px,env(safe-area-inset-top))}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--ac);display:grid;place-content:center;gap:3px}
+.logo i{display:block;height:3px;border-radius:2px;background:#fff;width:14px}.logo i+i{width:9px;opacity:.75}
+header b{font-size:17px;letter-spacing:-.01em;margin-right:auto}
+#stats{font:12px ui-monospace,Menlo,monospace;color:var(--mu);padding:0 4px;white-space:nowrap;overflow-x:auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+section{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--pn);border:1px solid var(--ln);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.bar{display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--ln);background:#fafbfe}
+#tabs{display:flex;gap:4px;overflow-x:auto;flex:1}
+.tab{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:4px 10px;border:1px solid transparent;border-radius:8px;cursor:pointer;color:var(--mu)}
+.tab:hover{background:var(--ad)}.tab.on{background:var(--ad);border-color:var(--ac);color:var(--ink);font-weight:600}
+.tab input{margin:0;accent-color:var(--ac)}
+.tab.flash{animation:fl .9s}@keyframes fl{from{background:var(--ac);color:#fff}}
+#ed{flex:1;resize:none;border:0;border-radius:0;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:4;white-space:pre;overflow:auto;padding:14px;background:var(--pn)}
+#chat{overflow-y:auto;flex:1;padding:14px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--mu);max-width:260px}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.m{max-width:92%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.m.user{align-self:flex-end;background:var(--ac);color:var(--acf);border-bottom-right-radius:4px}
+.m.assistant{align-self:flex-start;background:#f4f6fb;border-bottom-left-radius:4px}
+.ed{border:1px solid var(--ln);border-radius:10px;margin:8px 0;overflow:hidden;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre;background:var(--pn)}
+.ed .h{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:5px 10px;background:#fafbfe;border-bottom:1px solid var(--ln);font-family:inherit;white-space:normal;color:var(--mu)}
+.ed .h.bad{color:var(--er);background:var(--rm)}.ed .l{overflow-x:auto}.ed .l div{padding:0 10px}
+.ed .r{background:var(--rm);color:var(--rmi)}.ed .a{background:var(--ok);color:var(--oki)}
+.ed button{padding:0 9px;font-size:12px;border-radius:6px}
+#in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--ln);align-items:flex-end}
+#msg{flex:1;resize:none;height:46px;max-height:30vh;border-radius:12px}
+dialog{background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:14px;max-width:440px;width:92%;box-shadow:0 20px 50px rgba(40,55,100,.2)}
+dialog::backdrop{background:rgba(30,40,70,.25)}
+dialog label{display:block;margin:10px 0 3px;font-weight:600}dialog input:not([type=checkbox]),dialog select{width:100%}
+dialog small{color:var(--mu);font-weight:400}
+#nav{display:none}
+@media(max-width:760px){body{padding:0 8px 8px}main{grid-template-columns:1fr}#nav{display:flex;gap:6px}#nav button{flex:1}
+main[data-v=chat] #files,main[data-v=files] #chatp{display:none}}
+</style></head><body>
+<header><div class="logo"><i></i><i></i></div><b>PatchChat</b><button id="bSet">Settings</button><button id="bNew">New chat</button></header>
+<div id="stats">No requests yet</div>
+<div id="nav"><button id="nF">Files</button><button id="nC">Chat</button></div>
+<main data-v="chat">
+<section id="files">
+ <div class="bar"><div id="tabs"></div><button id="bAdd" title="New file">+</button><button id="bUp">Upload</button><button id="bDl">Download</button><button id="bDel">Delete</button></div>
+ <textarea id="ed" spellcheck="false" placeholder="Paste code here, or upload a file. Tick the box on a tab to send that file to the model."></textarea>
+</section>
+<section id="chatp">
+ <div id="chat"></div>
+ <div id="in"><textarea id="msg" placeholder="Describe the change…  (Ctrl+Enter to send)"></textarea><button class="p" id="bSend">Send</button></div>
+</section></main>
+<input type="file" id="up" multiple hidden>
+<dialog id="dlg"><form method="dialog">
+<label>API base URL</label><input id="sBase">
+<label>API key <small>(stored only in this browser)</small></label><input id="sKey" type="password" autocomplete="off">
+<label>Model</label><input id="sModel">
+<label>History to send <small>(messages; fewer = cheaper)</small></label><input id="sHist" type="number" min="0" max="40">
+<label>Max reply tokens</label><input id="sMax" type="number" min="200" max="8000" step="100">
+<label><input id="sComp" type="checkbox" style="width:auto"> Shrink applied edits in history</label>
+<label><input id="sInc" type="checkbox" style="width:auto"> Send only ticked files</label>
+<p style="text-align:right"><button class="p" value="ok">Save</button></p></form></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const SYS=`You are a precise coding assistant. The user's files appear at the end of their latest message as sections starting with "=== path ===".
+To change code, NEVER reprint whole files. Output edit blocks in exactly this format:
+
+path
+<<<<<<< SEARCH
+exact existing lines
+=======
+replacement lines
+>>>>>>> REPLACE
+
+Rules: SEARCH must match the existing text exactly (including indentation) and appear only once, so include just enough lines to be unique. Several blocks per reply are fine. To create a file or add to an empty file, leave SEARCH empty. To delete code, leave REPLACE empty. Keep prose short: no restating the task, no reprinting unchanged code, explain only if asked.`;
+const L=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
+const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let cfg=Object.assign({base:'https://api.deepseek.com',key:'',model:'deepseek-chat',hist:8,max:3000,comp:true,inc:true},L('pc.cfg',{}));
+let files=L('pc.files',[{name:'main.php',text:'',inc:true}]),cur=Math.min(L('pc.cur',0),files.length-1);
+let msgs=L('pc.msgs',[]),tot=L('pc.tot',{hit:0,miss:0,out:0}),busy=false;
+const save=()=>{S('pc.files',files);S('pc.cur',cur);S('pc.msgs',msgs);S('pc.tot',tot)};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const F=n=>files.find(f=>f.name===n);
+
+function tabs(){const t=$('#tabs');t.innerHTML='';files.forEach((f,i)=>{const d=document.createElement('div');d.className='tab'+(i===cur?' on':'');d.dataset.n=f.name;
+ const c=document.createElement('input');c.type='checkbox';c.checked=f.inc;c.title='Send to model';c.onclick=e=>{e.stopPropagation();f.inc=c.checked;save()};
+ d.append(c,f.name);d.onclick=()=>{files[cur].text=$('#ed').value;cur=i;tabs();$('#ed').value=f.text;save()};t.append(d)});
+ $('#ed').value=files[cur].text}
+$('#ed').oninput=e=>{files[cur].text=e.target.value;save()};
+$('#bAdd').onclick=()=>{const n=prompt('File name');if(!n||F(n))return;files.push({name:n,text:'',inc:true});cur=files.length-1;tabs();save()};
+$('#bDel').onclick=()=>{if(files.length<2||!confirm('Delete '+files[cur].name+'?'))return;files.splice(cur,1);cur=0;tabs();save()};
+$('#bUp').onclick=()=>$('#up').click();
+$('#up').onchange=async e=>{for(const f of e.target.files){const t=await f.text(),x=F(f.name);if(x)x.text=t;else files.push({name:f.name,text:t,inc:true})}cur=files.length-1;e.target.value='';tabs();save()};
+$('#bDl').onclick=()=>{const f=files[cur],a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.text]));a.download=f.name.split('/').pop();a.click()};
+
+// ---- edit parsing / applying ----
+function parse(txt){const out=[],re=/<<<<<<< SEARCH\n([\s\S]*?)=======\n([\s\S]*?)>>>>>>> REPLACE/g;let m,last=0;
+ while((m=re.exec(txt))){const pre=txt.slice(last,m.index).split('\n').map(s=>s.replace(/[`*#:]/g,'').trim()).filter(Boolean);
+  out.push({file:pre.pop()||files[cur].name,s:m[1].replace(/\n$/,''),r:m[2].replace(/\n$/,''),i:m.index,e:re.lastIndex});last=re.lastIndex}
+ return out}
+function applyOne(ed){let f=F(ed.file);
+ if(!f){if(ed.s.trim())return{ok:0,note:'file not found: '+ed.file};f={name:ed.file,text:'',inc:true};files.push(f)}
+ if(!ed.s.trim()){f.text=f.text?f.text.replace(/\n?$/,'\n')+ed.r:ed.r;return{ok:1,note:'added'}}
+ let t=f.text,i=t.indexOf(ed.s);
+ if(i>=0){f.text=t.slice(0,i)+ed.r+t.slice(i+ed.s.length);return{ok:1,note:t.indexOf(ed.s,i+1)>=0?'matched first of several':'applied',rev:ed.r,orig:ed.s}}
+ const tl=t.split('\n'),sl=ed.s.split('\n').map(x=>x.trim()),n=sl.length;
+ for(let a=0;a+n<=tl.length;a++){if(sl.every((x,k)=>tl[a+k].trim()===x)){const old=tl.slice(a,a+n).join('\n');tl.splice(a,n,...ed.r.split('\n'));f.text=tl.join('\n');return{ok:1,note:'applied (whitespace-tolerant)',rev:ed.r,orig:old}}}
+ return{ok:0,note:'SEARCH text not found in '+ed.file}}
+function undo(m,k){const e=m.ui[k],f=F(e.file);if(!f||e.undone||!e.ok)return;
+ const i=e.rev?f.text.indexOf(e.rev):-1;if(e.rev&&i<0){alert('Text changed since; cannot undo');return}
+ if(e.rev)f.text=f.text.slice(0,i)+e.orig+f.text.slice(i+e.rev.length);e.undone=true;tabs();save();draw()}
+function flash(n){const t=[...document.querySelectorAll('.tab')].find(x=>x.dataset.n===n);if(t){t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}}
+
+// ---- chat view ----
+function diff(e){const c=x=>x.split('\n').slice(0,10).map(l=>'<div class="'+(x===e.s?'r':'a')+'">'+(x===e.s?'- ':'+ ')+esc(l)+'</div>').join('');
+ return(e.s.trim()?c(e.s):'')+(e.r?c(e.r):'')}
+function draw(streamTxt){const c=$('#chat');c.innerHTML='';
+ if(!msgs.length&&streamTxt==null)c.innerHTML='<div class="empty"><b>Paste code, then ask for a change</b>Edits arrive as small patches applied to your file tabs.</div>';
+ msgs.forEach((m,mi)=>{const d=document.createElement('div');d.className='m '+m.role;
+  if(m.role==='user'||!m.ui){d.textContent=m.show||m.content}
+  else{let txt=m.raw,p=0;m.ui.forEach((e,k)=>{d.append(txt.slice(p,e.i).trim()?txt.slice(p,e.i).trim()+'\n':'');
+   const b=document.createElement('div');b.className='ed';b.innerHTML='<div class="h'+(e.ok?'':' bad')+'"><span>'+esc(e.file)+' · '+(e.undone?'undone':esc(e.note))+'</span></div><div class="l">'+(e.ok&&!e.undone||!e.ok?diff(e):'')+'</div>';
+   if(e.ok&&!e.undone){const u=document.createElement('button');u.textContent='Undo';u.onclick=()=>undo(m,k);b.firstChild.append(u)}
+   if(!e.ok){const u=document.createElement('button');u.textContent='Retry';u.onclick=()=>send('Edit failed: '+e.note+'. Re-send that edit with a SEARCH block copied exactly from the current file.');b.firstChild.append(u)}
+   d.append(b);p=e.e});d.append(txt.slice(p).trim())}
+  c.append(d)});
+ if(streamTxt!=null){const d=document.createElement('div');d.className='m assistant';d.textContent=streamTxt||'…';c.append(d)}
+ c.scrollTop=c.scrollHeight}
+
+// ---- sending ----
+function stats(u){if(u){tot.hit+=u.prompt_cache_hit_tokens||0;tot.miss+=u.prompt_cache_miss_tokens??u.prompt_tokens??0;tot.out+=u.completion_tokens||0;
+ const h=u.prompt_cache_hit_tokens||0,mi=u.prompt_cache_miss_tokens??u.prompt_tokens??0;
+ $('#stats').textContent=`last: in ${h+mi} (cached ${h}) out ${u.completion_tokens} | session: cached ${tot.hit} new ${tot.miss} out ${tot.out}`}}
+function ctx(){const sel=cfg.inc?files.filter(f=>f.inc):files;return sel.filter(f=>f.text.trim()).map(f=>`=== ${f.name} ===\n${f.text}`).join('\n\n')}
+async function send(textOverride){if(busy)return;files[cur].text=$('#ed').value;
+ const text=(textOverride||$('#msg').value).trim();if(!text)return;if(!cfg.key){$('#dlg').showModal();return}
+ busy=true;$('#bSend').disabled=true;$('#msg').value='';msgs.push({role:'user',content:text});draw('');
+ const hist=cfg.hist?msgs.slice(0,-1).slice(-cfg.hist):[];while(hist.length&&hist[0].role!=='user')hist.shift();
+ const body={model:cfg.model,max_tokens:+cfg.max,stream:true,stream_options:{include_usage:true},
+  messages:[{role:'system',content:SYS},...hist.map(m=>({role:m.role,content:m.content})),{role:'user',content:text+(ctx()?'\n\n'+ctx():'')}]};
+ let acc='',usage=null;
+ try{const r=await fetch(cfg.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,300));
+  const rd=r.body.getReader(),dc=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+   for(const l of ls){if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
+    try{const j=JSON.parse(d);if(j.usage)usage=j.usage;const t=j.choices?.[0]?.delta?.content;if(t){acc+=t;draw(acc)}}catch{}}}
+ }catch(e){acc+=(acc?'\n\n':'')+'Error: '+e.message}
+ const eds=parse(acc),m={role:'assistant',raw:acc,content:acc,ui:eds};
+ eds.forEach(e=>{const r=applyOne(e);Object.assign(e,r);if(r.ok)flash(e.file)});
+ if(cfg.comp&&eds.length){let o='',p=0;eds.forEach(e=>{o+=acc.slice(p,e.i).replace(/\n?[^\n]*$/,'\n')+(e.ok?`[edit applied: ${e.file}]`:`[edit FAILED: ${e.file}]`);p=e.e});m.content=(o+acc.slice(p)).trim()}
+ msgs.push(m);stats(usage);tabs();save();draw();busy=false;$('#bSend').disabled=false}
+$('#bSend').onclick=()=>send();
+$('#msg').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}};
+$('#bNew').onclick=()=>{if(msgs.length&&!confirm('Clear this chat? Files are kept.'))return;msgs=[];save();draw()};
+
+// ---- settings / layout ----
+$('#bSet').onclick=()=>{$('#sBase').value=cfg.base;$('#sKey').value=cfg.key;$('#sModel').value=cfg.model;$('#sHist').value=cfg.hist;$('#sMax').value=cfg.max;$('#sComp').checked=cfg.comp;$('#sInc').checked=cfg.inc;$('#dlg').showModal()};
+$('#dlg').onclose=()=>{cfg={base:$('#sBase').value,key:$('#sKey').value.trim(),model:$('#sModel').value,hist:+$('#sHist').value,max:+$('#sMax').value,comp:$('#sComp').checked,inc:$('#sInc').checked};S('pc.cfg',cfg)};
+$('#nF').onclick=()=>$('main').dataset.v='files';$('#nC').onclick=()=>$('main').dataset.v='chat';
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+tabs();draw();
+</script></body></html>
