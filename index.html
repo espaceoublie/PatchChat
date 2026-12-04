@@ -101,10 +101,10 @@ body.art #files{position:fixed;inset:0;z-index:20;border-radius:0}}
 <label><input id="sComp" type="checkbox" style="width:auto"> Shrink applied edits in history</label>
 <label><input id="sInc" type="checkbox" style="width:auto"> Send only ticked files</label>
 <p><button type="button" id="bExp">Export backup</button> <button type="button" id="bImp">Import backup</button></p>
-<p style="text-align:right"><button class="p" value="ok">Save</button></p></form></dialog>
+<p style="text-align:right"><small style="float:left;margin-top:8px">PatchChat v5.1</small><button class="p" value="ok">Save</button></p></form></dialog>
 <script>
 const $=s=>document.querySelector(s);
-const SYS=`You are a precise coding assistant. The user's files appear at the end of their latest message as sections starting with "=== path ===".
+const SYS=`You are a precise coding assistant. The user's files appear at the end of the latest user message inside <file path="..."> tags. The tags are context only: never write them or "===" headers in replies.
 To change code, NEVER reprint whole files. Output edit blocks in exactly this format:
 
 path
@@ -182,7 +182,9 @@ function parse(txt,pr){const out=[],re=/<<<<<<< SEARCH\n([\s\S]*?)=======\n([\s\
   const nm=txt.slice(0,a).split('\n').slice(-3).map(norm).filter(Boolean).pop()||'';
   if(!/^[\w@.\/\-]+\.[A-Za-z0-9]{1,8}$/.test(nm))continue;out.push({file:nm,full:1,s:'',r:q[1],i:a,e:b})}
  return out.sort((x,y)=>x.i-y.i)}
-function applyOne(ed,pr){if(ed.full){const f0=pr.files.find(x=>x.name===ed.file),prev=f0?f0.text:null;if(f0)f0.text=ed.r;else pr.files.push({name:ed.file,text:ed.r,inc:true});return{ok:1,full:1,note:f0?'file replaced':'file created',prev}}let f=pr.files.find(x=>x.name===ed.file);
+function applyOne(ed,pr){if(ed.full){const f0=pr.files.find(x=>x.name===ed.file),prev=f0?f0.text:null;if(f0)f0.text=ed.r;else pr.files.push({name:ed.file,text:ed.r,inc:true});return{ok:1,full:1,note:f0?'file replaced':'file created',prev}}let f=pr.files.find(x=>x.name===ed.file)||pr.files.find(x=>x.name.toLowerCase()===ed.file.toLowerCase()||x.name.split('/').pop()===ed.file.split('/').pop());
+ if(!f&&ed.s.trim()){const cs=pr.files.filter(x=>x.text.includes(ed.s));if(cs.length===1)f=cs[0];else if(pr.files.length===1)f=pr.files[0]}
+ if(f)ed.file=f.name;
  if(!f){if(ed.s.trim())return{ok:0,note:'file not found: '+ed.file};f={name:ed.file,text:'',inc:true};pr.files.push(f)}
  if(!ed.s.trim()){f.text=f.text?f.text.replace(/\n?$/,'\n')+ed.r:ed.r;return{ok:1,note:'added',rev:ed.r,orig:''}}
  let t=f.text,i=t.indexOf(ed.s);
@@ -254,7 +256,7 @@ function send(over){if(busy)return;const text=(over||$('#msg').value).trim();if(
 async function run(c){const pr=P.find(p=>p.id===c.pid),chat=$('#chat'),text=c.msgs.at(-1).content;busy=true;ctl=new AbortController();$('#bSend').textContent='Stop';c.t=Date.now();mark('c',c);
  const live=document.createElement('div');live.className='m assistant';live.textContent='…';chat.append(live);chat.scrollTop=chat.scrollHeight;side();$('#ttl').textContent=pr.name+' / '+c.title;
  const hist=cfg.hist?c.msgs.slice(0,-1).filter(m=>!m.err).slice(-cfg.hist):[];while(hist.length&&hist[0].role!=='user')hist.shift();
- const sel=(cfg.inc?pr.files.filter(f=>f.inc):pr.files).filter(f=>f.text.trim()).map(f=>`=== ${f.name} ===\n${f.text}`).join('\n\n');
+ const sel=(cfg.inc?pr.files.filter(f=>f.inc):pr.files).filter(f=>f.text.trim()).map(f=>`<file path="${f.name}">\n${f.text}\n</file>`).join('\n\n');
  const base=[{role:'system',content:SYS},...hist.map(m=>({role:m.role,content:shr(m)})),{role:'user',content:text+(sel?'\n\n'+sel:'')}];
  let acc='',pend=false;const U={hit:0,miss:0,out:0,n:0};
  const upd=()=>{pend=false;if(c!==curC)return;const nb=chat.scrollHeight-chat.scrollTop-chat.clientHeight<80;live.textContent=acc||'…';if(nb)chat.scrollTop=chat.scrollHeight};
