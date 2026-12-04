@@ -68,6 +68,13 @@ body.art #files{position:fixed;inset:0;z-index:20;border-radius:0}}
 .mw.assistant:not(:last-child) .regen{display:none}
 .etx{width:min(560px,78vw);min-height:90px;max-height:40vh;border-radius:12px;resize:vertical}#ttl{cursor:pointer}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}#toast.on{opacity:1}
+#pv{display:none;flex:1;flex-direction:column;min-height:0;background:var(--pn)}#pv.fs{position:fixed;inset:0;z-index:40}
+.pvb{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--ln);color:var(--mu);font-size:12px}.pvb span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvb button{padding:2px 10px}
+#fr{flex:1;border:0;background:#fff;min-height:120px;display:none}#zv{flex:1;overflow:auto;padding:12px;display:none}
+#con{max-height:34%;overflow:auto;border-top:1px solid var(--ln);font:12px/1.5 ui-monospace,Menlo,monospace;background:#fafbfe}#con:empty{display:none}
+#con div{padding:2px 10px;border-bottom:1px solid var(--ln);white-space:pre-wrap;overflow-wrap:anywhere}#con .error{color:var(--er);background:var(--rm)}#con .warn{color:#8a5a00;background:#fff8e6}
+.zh{display:flex;gap:10px;align-items:center;margin-bottom:8px}.zh b{flex:1}.zi{display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer;font:12.5px ui-monospace,Menlo,monospace}.zi:hover{background:var(--ad)}.zi span{flex:1;overflow:hidden;text-overflow:ellipsis}.zi small{color:var(--mu)}
+.zp{margin-top:10px;padding:10px;background:#f4f6fb;border-radius:10px;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}.zp:empty{display:none}
 </style></head><body>
 <div id="app">
 <aside id="side" class="card">
@@ -87,8 +94,9 @@ body.art #files{position:fixed;inset:0;z-index:20;border-radius:0}}
  <div id="in"><textarea id="msg" placeholder="Message…  Enter to send, Shift+Enter for a new line"></textarea><button class="p" id="bSend">Send</button></div>
 </section>
 <section id="files" class="card">
- <div class="bar"><div id="tabs"></div><button id="bUp">Upload</button><button id="bCp">Copy</button><button id="bDl">Download</button><button id="bDel">Delete</button><button id="bClose">Close</button></div>
+ <div class="bar"><div id="tabs"></div><button id="bUp">Upload</button><button id="bPv" title="Toggle live preview">Preview</button><button id="bCp">Copy</button><button id="bDl">Download</button><button id="bDel">Delete</button><button id="bClose">Close</button></div>
  <textarea id="ed" spellcheck="false" placeholder="Paste code here or upload a file. Tick the box on a tab to send that file to the model."></textarea>
+<div id="pv"><div class="pvb"><span id="pvi"></span><button id="pvR">Refresh</button><button id="pvF">Fullscreen</button></div><iframe id="fr" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe><div id="zv"></div><div id="con"></div></div>
 </section></div>
 <div id="bd"></div><div id="toast"></div>
 <input type="file" id="up" multiple hidden><input type="file" id="imp" accept=".json" hidden>
@@ -101,7 +109,7 @@ body.art #files{position:fixed;inset:0;z-index:20;border-radius:0}}
 <label><input id="sComp" type="checkbox" style="width:auto"> Shrink applied edits in history</label>
 <label><input id="sInc" type="checkbox" style="width:auto"> Send only ticked files</label>
 <p><button type="button" id="bExp">Export backup</button> <button type="button" id="bImp">Import backup</button></p>
-<p style="text-align:right"><small style="float:left;margin-top:8px">PatchChat v5.1</small><button class="p" value="ok">Save</button></p></form></dialog>
+<p style="text-align:right"><small style="float:left;margin-top:8px">PatchChat v6.0</small><button class="p" value="ok">Save</button></p></form></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const SYS=`You are a precise coding assistant. The user's files appear at the end of the latest user message inside <file path="..."> tags. The tags are context only: never write them or "===" headers in replies.
@@ -142,7 +150,7 @@ function pick(c){curC=c;curP=P.find(p=>p.id===c.pid)||curP;$('#q').value='';rend
 
 // ---- sidebar ----
 function side(){const sel=$('#pSel');sel.innerHTML='';P.forEach(p=>sel.add(new Option(p.name,p.id)));sel.value=curP.id;
- const a=$('#aList');a.innerHTML='';curP.files.forEach((f,i)=>{const d=document.createElement('div');d.className='it'+(i===(curP.cur||0)?' on':'');d.innerHTML='<span>'+esc(f.name)+'</span><small>'+kk(f.text.length/3.6)+'t</small>';d.onclick=()=>{curP.cur=i;art(true);tabs();mark('p',curP)};a.append(d)});
+ const a=$('#aList');a.innerHTML='';curP.files.forEach((f,i)=>{const d=document.createElement('div');d.className='it'+(i===(curP.cur||0)?' on':'');d.innerHTML='<span>'+esc(f.name)+'</span><small>'+(f.bin?'bin':kk(f.text.length/3.6)+'t')+'</small>';d.onclick=()=>{curP.cur=i;art(true);tabs();mark('p',curP)};a.append(d)});
  const q=$('#q').value.trim().toLowerCase(),l=$('#cList');l.innerHTML='';$('#cLab').textContent=q?'Search results':'Chats';
  const list=(q?C.filter(c=>c.title.toLowerCase().includes(q)||c.msgs.some(m=>(m.content||'').toLowerCase().includes(q))):C.filter(c=>c.pid===curP.id)).sort((x,y)=>y.t-x.t).slice(0,100);
  list.forEach(c=>{const d=document.createElement('div');d.className='it'+(c===curC?' on':'');const pn=q?(P.find(p=>p.id===c.pid)||{}).name:'';
@@ -162,14 +170,15 @@ function art(on){document.body.classList.toggle('art',on)}$('#bArt').onclick=()=
 // ---- artifacts pane ----
 function tabs(){const t=$('#tabs');t.innerHTML='';const cur=Math.min(curP.cur||0,curP.files.length-1);curP.cur=cur;
  curP.files.forEach((f,i)=>{const d=document.createElement('div');d.className='tab'+(i===cur?' on':'');d.dataset.n=f.name;
- const c=document.createElement('input');c.type='checkbox';c.checked=f.inc;c.title='Send to model';c.onclick=e=>{e.stopPropagation();f.inc=c.checked;mark('p',curP);hint()};
+ const c=document.createElement('input');c.type='checkbox';c.checked=f.inc;c.disabled=!!f.bin;c.title='Send to model';c.onclick=e=>{e.stopPropagation();f.inc=c.checked;mark('p',curP);hint()};
  d.append(c,f.name);d.onclick=()=>{curP.cur=i;tabs();side();mark('p',curP)};t.append(d)});
- $('#ed').value=cf().text}
-$('#ed').oninput=e=>{cf().text=e.target.value;mark('p',curP);hintSoon()};
+ $('#ed').value=cf().bin?'':cf().text;updMode()}
+$('#ed').oninput=e=>{cf().text=e.target.value;mark('p',curP);hintSoon();pvSoon()};
 $('#bDel').onclick=()=>{if(curP.files.length<2||!confirm('Delete '+cf().name+'?'))return;curP.files.splice(curP.cur,1);curP.cur=0;tabs();side();mark('p',curP)};
 $('#bUp').onclick=()=>$('#up').click();
-$('#up').onchange=async e=>{for(const f of e.target.files){const t=await f.text(),x=curP.files.find(y=>y.name===f.name);if(x)x.text=t;else curP.files.push({name:f.name,text:t,inc:true})}curP.cur=curP.files.length-1;e.target.value='';tabs();side();mark('p',curP);hint()};
-$('#bDl').onclick=()=>{const f=cf(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.text]));a.download=f.name.split('/').pop();a.click()};
+$('#up').onchange=async e=>{for(const f of e.target.files){const b=/\.(zip|png|jpe?g|gif|webp|avif|ico|pdf)$/i.test(f.name),o={name:f.name,text:b?'':await f.text(),inc:!b};if(b){o.bin=await f.arrayBuffer();o.mime=f.type||''}
+ const x=curP.files.find(y=>y.name===f.name);if(x)Object.assign(x,o);else curP.files.push(o)}curP.cur=curP.files.length-1;e.target.value='';tabs();side();mark('p',curP);hint()};
+$('#bDl').onclick=()=>{const f=cf(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.bin||f.text],{type:f.mime||'text/plain'}));a.download=f.name.split('/').pop();a.click()};
 
 // ---- edits ----
 const norm=s=>s.replace(/[`*#:=]/g,'').replace(/^(file|fichier|path)\s+/i,'').trim();
@@ -275,7 +284,7 @@ async function run(c){const pr=P.find(p=>p.id===c.pid),chat=$('#chat'),text=c.ms
  }catch(e){acc+=(acc?'\n\n':'')+(e.name==='AbortError'?'[stopped]':'Error: '+e.message)}
  const eds=parse(acc,pr),m={role:'assistant',raw:acc,content:acc,ui:eds,err:/^Error: /.test(acc)};
  eds.forEach(e=>Object.assign(e,applyOne(e,pr)));
- const fe=eds.filter(e=>e.ok&&e.full).pop();if(fe){pr.cur=pr.files.findIndex(f=>f.name===fe.file);if(pr===curP)art(true)}
+ const fe=eds.filter(e=>e.ok&&e.full).pop();if(fe){pr.cur=pr.files.findIndex(f=>f.name===fe.file);if(pr===curP){art(true);if(/\.(html?|svg)$/i.test(fe.file))mode='preview'}}
  if(cfg.comp&&eds.length){let o='',p=0;eds.forEach(e=>{o+=acc.slice(p,e.i).replace(/\n?[^\n]*$/,'\n')+(e.ok?(e.full?`[${e.note}: ${e.file}]`:`[edit applied: ${e.file}]`):`[edit FAILED: ${e.file}]`);p=e.e});m.content=(o+acc.slice(p)).trim()}
  c.msgs.push(m);c.t=Date.now();mark('c',c);mark('p',pr);if(U.n)stats({prompt_cache_hit_tokens:U.hit,prompt_cache_miss_tokens:U.miss,completion_tokens:U.out});
  live.remove();if(c===curC){chat.append(msgEl(m));chat.scrollTop=chat.scrollHeight}if(pr===curP){tabs();eds.filter(e=>e.ok).forEach(e=>flash(e.file))}side();hint();
@@ -285,6 +294,88 @@ $('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKe
 
 $('#bCp').onclick=()=>{navigator.clipboard.writeText(cf().text);$('#bCp').textContent='Copied';setTimeout(()=>$('#bCp').textContent='Copy',1200)};
 $('#ttl').onclick=()=>{const n=(prompt('Rename chat',curC.title)||'').trim();if(!n)return;curC.title=n;mark('c',curC);renderAll()};
+// ---- preview ----
+let mode='code',pvT,ou=[];
+const SHIM=`<script>(function(){var p=function(t,a){try{parent.postMessage({pc:1,t:t,m:a.map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){p(k,[].slice.call(arguments));o.apply(console,arguments)}});addEventListener('error',function(e){p('error',[e.message+(e.lineno?' (line '+e.lineno+')':'')])});addEventListener('unhandledrejection',function(e){p('error',[String(e.reason)])})})()<\/script>`;
+const PSTY='<style>body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d2536}pre{background:#f4f6fb;padding:10px;border-radius:8px;overflow:auto}code{background:#eef0fe;padding:0 4px;border-radius:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}blockquote{border-left:3px solid #ccd;margin:0;padding-left:12px;color:#556}img{max-width:100%}</style>';
+const page=b=>'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+PSTY+SHIM+b;
+const ext=n=>(n.split('.').pop()||'').toLowerCase();
+const isTxt=n=>/\.(txt|md|json|csv|tsv|html?|css|js|mjs|ts|tsx|jsx|php|py|rb|go|java|c|h|cpp|rs|sh|sql|xml|ya?ml|ini|env|svg|vue|toml|log)$/i.test(n);
+const fsz=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?(b/1024).toFixed(1)+' KB':b+' B';
+function toData(f){const u=new Uint8Array(f.bin);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return'data:'+(f.mime||'image/png')+';base64,'+btoa(s)}
+function inline(h){const find=n=>curP.files.find(f=>f.name===n||f.name.split('/').pop()===n.split('/').pop().split('?')[0]);
+ h=h.replace(/<link[^>]*href=["']([^"']+\.css)(?:\?[^"']*)?["'][^>]*>/gi,(m,u)=>{const f=find(u);return f&&!f.bin?'<style>'+f.text+'</style>':m});
+ h=h.replace(/<script([^>]*?)\ssrc=["']([^"']+\.m?js)(?:\?[^"']*)?["']([^>]*)><\/script>/gi,(m,a,u,b)=>{const f=find(u);return f&&!f.bin?'<script'+a+b+'>'+f.text.replace(/<\/script/gi,'<\\/script')+'<\/script>':m});
+ h=h.replace(/(<img[^>]*?src=["'])([^"']+)(["'])/gi,(m,a,u,c)=>{const f=find(u);if(!f)return m;if(f.bin)return a+toData(f)+c;if(/\.svg$/i.test(f.name))return a+'data:image/svg+xml;utf8,'+encodeURIComponent(f.text)+c;return m});
+ return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,x=>x+SHIM):SHIM+h}
+function mdFull(t){const il=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+ let o='',inC=false,list=null,para=[];const fl=()=>{if(para.length){o+='<p>'+il(para.join(' '))+'</p>';para=[]}},cl=()=>{if(list){o+='</'+list+'>';list=null}};
+ for(const l of t.split('\n')){if(/^```/.test(l)){fl();cl();o+=inC?'</pre>':'<pre>';inC=!inC;continue}if(inC){o+=esc(l)+'\n';continue}let m;
+  if(m=l.match(/^(#{1,6})\s+(.*)/)){fl();cl();o+='<h'+m[1].length+'>'+il(m[2])+'</h'+m[1].length+'>'}
+  else if(m=l.match(/^\s*[-*]\s+(.*)/)){fl();if(list!=='ul'){cl();o+='<ul>';list='ul'}o+='<li>'+il(m[1])+'</li>'}
+  else if(m=l.match(/^\s*\d+\.\s+(.*)/)){fl();if(list!=='ol'){cl();o+='<ol>';list='ol'}o+='<li>'+il(m[1])+'</li>'}
+  else if(/^>\s?/.test(l)){fl();cl();o+='<blockquote>'+il(l.replace(/^>\s?/,''))+'</blockquote>'}
+  else if(/^---+$/.test(l.trim())){fl();cl();o+='<hr>'}else if(!l.trim()){fl();cl()}else para.push(l.trim())}
+ fl();cl();return o+(inC?'</pre>':'')}
+function csvHtml(t,d){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}r.push(c);rows.push(r);
+ return'<table>'+rows.slice(0,500).map((r,i)=>'<tr>'+r.map(x=>{const g=i?'td':'th';return'<'+g+'>'+esc(x)+'</'+g+'>'}).join('')+'</tr>').join('')+'</table>'}
+function phpHtml(src,depth,pv){depth=depth||0;const vars=Object.assign({},pv);
+ src.replace(/<\?(?:php)?([\s\S]*?)(?:\?>|$)/g,(m,code)=>{code.replace(/\$(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|(-?\d+(?:\.\d+)?))\s*;/g,(x,n,a,b,c)=>{vars[n]=a!==undefined?a:b!==undefined?b:c});return m});
+ const lit=e=>{e=e.trim().replace(/;$/,'');let m;
+  if(m=e.match(/^(?:htmlspecialchars|strip_tags|trim|nl2br|esc_html|esc_attr|e|strtoupper|ucfirst)\(([\s\S]*)\)$/))return lit(m[1].split(',')[0]);
+  if(m=e.match(/^"((?:[^"\\]|\\.)*)"$/))return m[1].replace(/\{?\$(\w+)\}?/g,(x,n)=>n in vars?vars[n]:x).replace(/\\n/g,'\n').replace(/\\(.)/g,'$1');
+  if(m=e.match(/^'((?:[^'\\]|\\.)*)'$/))return m[1].replace(/\\(.)/g,'$1');
+  if(m=e.match(/^\$(\w+)$/))return m[1] in vars?vars[m[1]]:null;
+  return /^-?\d+(\.\d+)?$/.test(e)?e:null};
+ const ph=e=>'<span style="background:#fff3cd;color:#664d03;font:12px monospace;padding:0 3px;border-radius:3px">⟨'+esc(e.trim())+'⟩</span>';
+ const echo=ex=>(ex.match(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w:]+\((?:[^()]|\([^()]*\))*\)|\$\w+(?:\[[^\]]*\])*|-?\d+(?:\.\d+)?/g)||[]).map(t=>{const v=lit(t);return v===null?ph(t):v}).join('');
+ const inc=p=>{const b=p.split('/').pop(),f=curP.files.find(x=>!x.bin&&(x.name===p||x.name.split('/').pop()===b));return f&&depth<3?phpHtml(f.text,depth+1,vars):'<!-- include: '+esc(p)+' (not in project) -->'};
+ return src.replace(/<\?(php|=)?([\s\S]*?)(?:\?>|$)/g,(m,k,code)=>{if(k===undefined)return m;if(k==='=')return lit(code)??ph(code);
+  let o='';code.replace(/\b(?:include|require)(?:_once)?\s*\(?\s*['"]([^'"]+)['"]\s*\)?\s*;|\b(?:echo|print)\s+([^;]+);/g,(x,p,ex)=>{o+=p?inc(p):echo(ex);return x});return o})}
+async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('Not a valid zip file');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+ for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),sz=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;out.push({name,meth,csz,sz,lo,dir:name.endsWith('/')})}return out}
+async function zdata(buf,e){const dv=new DataView(buf),u8=new Uint8Array(buf),o=e.lo+30+dv.getUint16(e.lo+26,true)+dv.getUint16(e.lo+28,true),raw=u8.subarray(o,o+e.csz);
+ if(e.meth===0)return raw;if(e.meth!==8)throw Error('Unsupported compression');const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(raw);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function zipView(f,zv){zv.innerHTML='Reading…';
+ try{const es=await unzip(f.bin),fl=es.filter(e=>!e.dir);
+  zv.innerHTML='<div class="zh"><b>'+esc(f.name)+' · '+fl.length+' files</b><button class="p" id="zAll">Import text files</button></div><div class="zl"></div><div class="zp"></div>';
+  const zl=zv.querySelector('.zl'),zp=zv.querySelector('.zp'),imp=async e=>{const d=await zdata(f.bin,e);const t=new TextDecoder().decode(d);const x=curP.files.find(y=>y.name===e.name);if(x)x.text=t;else curP.files.push({name:e.name,text:t,inc:true})};
+  es.slice(0,500).forEach(e=>{const d=document.createElement('div');d.className='zi';d.innerHTML='<span>'+esc(e.name)+'</span><small>'+(e.dir?'folder':fsz(e.sz))+'</small>';
+   if(!e.dir)d.onclick=async()=>{try{const b=await zdata(f.bin,e);
+    if(/\.(png|jpe?g|gif|webp|svg|ico)$/i.test(e.name)){const u=URL.createObjectURL(new Blob([b],{type:/svg/i.test(e.name)?'image/svg+xml':'image/'+ext(e.name)}));ou.push(u);zp.innerHTML='<img style="max-width:100%" src="'+u+'">';return}
+    if(isTxt(e.name)&&e.sz<400000){zp.textContent=new TextDecoder().decode(b).slice(0,30000);const bt=document.createElement('button');bt.textContent='Add to artifacts';bt.onclick=async()=>{await imp(e);tabs();side();mark('p',curP);toast('Added '+e.name)};zp.prepend(bt,document.createElement('br'),document.createElement('br'))}
+    else zp.textContent='(binary or large file, '+fsz(e.sz)+')'}catch(x){zp.textContent='Cannot read: '+x.message}};zl.append(d)});
+  zv.querySelector('#zAll').onclick=async()=>{let n=0;for(const e of fl){if(n>=80)break;if(isTxt(e.name)&&e.sz<300000){await imp(e);n++}}curP.cur=curP.files.length-1;tabs();side();mark('p',curP);hint();toast('Imported '+n+' text files')}
+ }catch(x){zv.textContent='Cannot read zip: '+x.message}}
+const pyDoc=c=>'<!doctype html><meta charset="utf-8"><body style="font:13px/1.5 ui-monospace,monospace;margin:12px;white-space:pre-wrap">'+SHIM+'<div id="o">Loading Python (first run downloads ~10 MB)…</div><script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"><\/script><script>(async()=>{const o=document.getElementById("o");let first=1;const w=t=>{if(first){o.textContent="";first=0}o.textContent+=t+"\\n";console.log(t)};try{const py=await loadPyodide({stdout:w,stderr:t=>{w(t);console.error(t)}});const c='+JSON.stringify(c).replace(/</g,'\\u003c')+';await py.loadPackagesFromImports(c);await py.runPythonAsync(c);if(first)o.textContent="(finished, no output)"}catch(e){w(String(e));console.error(String(e))}})()<\/script>';
+function eff(){return cf().bin?'preview':mode}
+function updMode(){const p=eff()==='preview';$('#ed').style.display=p?'none':'';$('#pv').style.display=p?'flex':'none';$('#bPv').classList.toggle('p',p);$('#bPv').disabled=!!cf().bin;if(p)preview(false);else $('#pv').classList.remove('fs')}
+function pvSoon(){if(eff()==='preview'){clearTimeout(pvT);pvT=setTimeout(()=>preview(false),500)}}
+function preview(manual){const f=cf(),x=ext(f.name),fr=$('#fr'),zv=$('#zv'),info=$('#pvi'),run=!f.bin&&(x==='js'||x==='mjs'||x==='py');
+ ou.forEach(u=>URL.revokeObjectURL(u));ou=[];fr.style.display='none';zv.style.display='none';zv.innerHTML='';$('#con').innerHTML='';fr.srcdoc='';$('#pvR').textContent=run?'Run':'Refresh';
+ const html=(h,n)=>{fr.srcdoc=h;fr.style.display='block';info.textContent=n},msg=(t,n)=>{zv.style.display='block';zv.innerHTML=t;info.textContent=n||''};
+ if(f.bin){info.textContent=f.name;
+  if(x==='zip')return zipView(f,(zv.style.display='block',zv));
+  const u=URL.createObjectURL(new Blob([f.bin],{type:f.mime||(x==='pdf'?'application/pdf':'image/'+x)}));ou.push(u);
+  return msg(x==='pdf'?'<iframe src="'+u+'" style="width:100%;height:100%;min-height:60vh;border:0"></iframe>':'<img src="'+u+'" style="max-width:100%">',f.name)}
+ if(x==='html'||x==='htm')return html(inline(f.text),'HTML preview (sandboxed; linked CSS/JS/images from your tabs are inlined)');
+ if(x==='svg')return html(page('<div style="display:grid;place-items:center">'+f.text+'</div>'),'SVG preview');
+ if(x==='md'||x==='markdown')return html(page(mdFull(f.text)),'Markdown preview');
+ if(x==='php'||x==='phtml')return html(inline(phpHtml(f.text)),'PHP: showing the HTML part only. Server-side logic is not executed; ⟨…⟩ marks values that need PHP.');
+ if(x==='css'){const h=curP.files.find(y=>!y.bin&&/\.(html?|php)$/i.test(y.name));
+  if(h){let t=/php$/i.test(h.name)?phpHtml(h.text):h.text;t=inline(t);return html(/<\/head>/i.test(t)?t.replace(/<\/head>/i,'<style>'+f.text+'</style></head>'):t+'<style>'+f.text+'</style>','CSS applied to '+h.name)}
+  return html(page('<h1>Heading</h1><p>Paragraph with a <a href="#">link</a> and <code>code</code>.</p><button>Button</button><style>'+f.text+'</style>'),'CSS on a sample page (add an HTML tab to see it on your page)')}
+ if(x==='json'){try{return html(page('<pre>'+esc(JSON.stringify(JSON.parse(f.text),null,2))+'</pre>'),'JSON, valid and formatted')}catch(e){return html(page('<p style="color:#c0283a">Invalid JSON: '+esc(e.message)+'</p>'),'JSON error')}}
+ if(x==='csv'||x==='tsv')return html(page(csvHtml(f.text,x==='tsv'?'\t':',')),'Table preview');
+ if(run&&!manual)return msg('<p>Press <b>Run</b> to execute this '+(x==='py'?'Python (runs in your browser via Pyodide)':'JavaScript (sandboxed)')+' file. Output appears below.</p>','Not run yet');
+ if(x==='js'||x==='mjs')return html('<!doctype html><meta charset="utf-8"><body style="font:13px monospace;color:#7080a0">'+SHIM+'Running… output is in the console below.<script>'+f.text.replace(/<\/script/gi,'<\\/script')+'<\/script>','JavaScript ran in a sandbox');
+ if(x==='py')return html(pyDoc(f.text),'Python via Pyodide (in-browser)');
+ return html(page('<p style="color:#7080a0">No in-browser runner for <b>.'+esc(x)+'</b>, showing the source.</p><pre>'+esc(f.text)+'</pre>'),'Source view')}
+addEventListener('message',e=>{if(e.source!==$('#fr').contentWindow||!e.data||!e.data.pc)return;const c=$('#con');if(c.childElementCount>300)c.firstChild.remove();const d=document.createElement('div');d.className=e.data.t;d.textContent=e.data.m;c.append(d);c.scrollTop=c.scrollHeight});
+$('#bPv').onclick=()=>{mode=mode==='code'?'preview':'code';updMode()};$('#pvR').onclick=()=>preview(true);$('#pvF').onclick=()=>$('#pv').classList.toggle('fs');
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#pv').classList.remove('fs')});
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)};
 $('#msg').addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text');if(!t||t.length<1500||t.split('\n').length<12)return;e.preventDefault();
  const ext=/^\s*<\?php/.test(t)?'php':/^\s*</.test(t)?'html':/^\s*[{[]/.test(t)?'json':/(^|\n)\s*(def |import |from \w+ import)/.test(t)?'py':/(const |let |function |=>)/.test(t)?'js':'txt';
@@ -294,7 +385,7 @@ $('#msg').addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.
 // ---- settings / backup ----
 $('#bSet').onclick=()=>{$('#sBase').value=cfg.base;$('#sKey').value=cfg.key;$('#sModel').value=cfg.model;$('#sHist').value=cfg.hist;$('#sMax').value=cfg.max;$('#sComp').checked=cfg.comp;$('#sInc').checked=cfg.inc;$('#dlg').showModal()};
 $('#dlg').onclose=()=>{cfg={base:$('#sBase').value,key:$('#sKey').value.trim(),model:$('#sModel').value,hist:+$('#sHist').value,max:+$('#sMax').value,comp:$('#sComp').checked,inc:$('#sInc').checked,v2:1};S('pc.cfg',cfg);hint()};
-$('#bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({P,C})],{type:'application/json'}));a.download='patchchat-backup.json';a.click()};
+$('#bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({P:P.map(p=>({...p,files:p.files.filter(f=>!f.bin)})),C})],{type:'application/json'}));a.download='patchchat-backup.json';a.click()};
 $('#bImp').onclick=()=>$('#imp').click();
 $('#imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
  (d.P||[]).forEach(p=>{P=P.filter(x=>x.id!==p.id);P.push(p);mark('p',p)});(d.C||[]).forEach(c=>{C=C.filter(x=>x.id!==c.id);C.push(c);mark('c',c)});
