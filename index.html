@@ -1218,7 +1218,7 @@ function preview(manual){
  const fr=$('#fr'),zv=$('#zv'),info=$('#pvi');
  ou.forEach(u=>URL.revokeObjectURL(u));ou=[];
  fr.style.display='none';zv.style.display='none';zv.innerHTML='';
- $('#con').innerHTML='';fr.srcdoc='';
+ $('#con').innerHTML='';
  if(!f){
   info.textContent='No file selected';
   zv.style.display='block';
@@ -1228,7 +1228,7 @@ function preview(manual){
  const x=ext(f.name);
  const run=!f.bin&&(x==='js'||x==='mjs'||x==='py');
  $('#pvR').textContent=run?'Run':'Refresh';
- const html=(h,n)=>{fr.srcdoc=h;fr.style.display='block';info.textContent=n};
+ const html=(h,n)=>{fr.style.display='block';fr.title=n||'Artifact preview';fr.srcdoc=h;info.textContent=n};
  const msg=(t,n)=>{zv.style.display='block';zv.innerHTML=t;info.textContent=n||''};
  try{
   if(f.bin){
